@@ -16,7 +16,12 @@ MODEL = "gemini-3.5-flash-lite"
 # (facturatie, levering, defect, account, verhuur). Voeg ook
 # taal toe: nl of fr.
 class Indeling(BaseModel):
-    categorie: str
+   #  categorie: str -> laat alle tekst toe 
+   categorie: Literal[
+        "facturatie", "levering", "defect",
+        "account", "verhuur"
+    ]
+   taal: Literal["nl", "fr"]
 
 
 # Wat de app over een ticket te weten komt.
@@ -38,8 +43,20 @@ def lees_ticket(tekst):
     # Jouw beurt:
     # 1. Laat de LLM het ticket lezen in de vorm van Indeling,
     #    met llm.chat.completions.parse, zoals in labo-2.
+    antwoord = llm.chat.completions.parse(
+        model=MODEL,
+        messages=[{
+            "role": "user",
+            "content": "Lees dit ticket. Bepaal de categorie en taal:\n\n" + tekst
+        }],   
+         response_format=Indeling,
+         )
     # 2. Lees de nummers met zoek (klantnummer: K12345,
     #    factuurnummer: F2026-1234).
+    indeling = antwoord.choices[0].message.parsed
+    klantnummer = zoek (r"K\d{5}", tekst) #zoekt een F gevolgd dr 4 cijfers streepje en 4 cijfers (regular expression) 
+    factuurnummer = zoek(r"F\d{4}-\d{4}", tekst)
+
     # 3. Geef Kenmerken terug.
-    return Kenmerken(categorie=None, taal=None,
-                     klantnummer=None, factuurnummer=None)
+    return Kenmerken(categorie=indeling.categorie, taal=indeling.taal,
+                     klantnummer=klantnummer, factuurnummer=factuurnummer)

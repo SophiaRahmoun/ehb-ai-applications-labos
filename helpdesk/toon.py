@@ -20,9 +20,15 @@ class Toon(BaseModel):
 
 def kans_positief(tekst):
     # Jouw beurt: vraag het sentimentmodel de kans voor elk
+    resultaten = model(tekst, top_k=None) # geeft 5 sterrencategorieen
+    positief = 0
     # aantal sterren (top_k=None), en tel de kansen voor
     # "4 stars" en "5 stars" op.
-    return 0.5
+    for resultaat in resultaten: # loopt over de 5 sterrencategorieen
+        if resultaat["label"] == "4 stars" or resultaat["label"] == "5 stars":
+            positief += resultaat["score"] # telt kansen op
+    return positief
+
 
 
 def vraag_llm(tekst):
@@ -39,6 +45,10 @@ def bepaal_toon(tekst):
     positief = kans_positief(tekst)
     confidence = round(max(positief, 1 - positief), 2)
     # Jouw beurt: is de confidence lager dan DREMPEL, laat dan
+    if confidence < DREMPEL:
+        toon = vraag_llm(tekst)
+        return Toon(toon=toon, door="LLM", confidence=confidence)
+    
     # vraag_llm beslissen, met door="LLM".
     toon = "negatief"
     if positief > 0.5:

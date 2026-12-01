@@ -22,6 +22,11 @@ class NieuwTicket(BaseModel):
     afzender: str
     tekst: str
 
+class Afhandeling(BaseModel):
+    status: str
+    antwoord: str | None
+    voorstel: str | None
+    
 
 @app.get("/tickets")
 def toon_tickets():
@@ -40,7 +45,15 @@ def maak_ticket(ticket: NieuwTicket):
 # 1. Maak een Pydantic-klasse voor die JSON.
 # 2. Schrijf het endpoint. Bewaar met handel_af uit opslag.py.
 
-
+@app.post("/tickets/{id}")
+def bewaar_afhandeling(id:int, gegevens: Afhandeling):
+    handel_af(
+        id,
+        gegevens.status,
+        gegevens.antwoord,
+        gegevens.voorstel
+    )
+    return {"ok": True}
 # Zo ziet de browser elke wijziging in web/ meteen.
 altijd_vers(app)
 app.mount("/", StaticFiles(directory="web", html=True))

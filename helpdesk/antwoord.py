@@ -17,7 +17,11 @@ DREMPEL = 0.5
 # Jouw beurt: schrijf de prompt. Zeg wat de LLM moet doen,
 # zet het stuk uit de kennisbank ({stuk}) en de vraag ({vraag})
 # erin, en zeg wat de LLM doet als het antwoord er niet in staat.
-PROMPT = """Zeg hallo."""
+PROMPT = """Je helpt klanten met hun vragen in een fietsenwinkel. gebruik info uit de kennisbank? Antwoord in dezelfde taal als de vraag die klant stelt. Als antwoord ni in de info staat, geef dan null
+Info uit de kennisbank:
+{stuk}
+
+Vraag van de klant: {vraag}"""
 
 
 # Wat de LLM schrijft.
@@ -58,8 +62,17 @@ def zoek(vraag):
 
 def stel_antwoord_voor(tekst):
     stuk, score = zoek(tekst)
-    if stuk is None:
+    if stuk is None: # gn goeie info gevonden 
         return Voorstel(antwoord=None, bron=None, score=score)
+    prompt = PROMPT.format(stuk=stuk, vraag=tekst)
+
+    antwoord = llm.chat.completions.parse(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        response_format=Antwoord,
+    )
+
+    resultaat = antwoord.choices[0].message.parsed
     # Jouw beurt: vul het stuk en de vraag in de prompt in, en
     # vraag de LLM een Antwoord, zoals antwoord_met_rag in labo-3.
-    return Voorstel(antwoord="Hallo!", bron=stuk, score=score)
+    return Voorstel(antwoord=resultaat.antwoord, bron=stuk, score=score)
